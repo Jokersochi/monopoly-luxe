@@ -27,7 +27,7 @@ export default function TradePanel() {
     const isProposer = t.fromPlayerId === playerId;
 
     return (
-      <div className="glass-panel p-3 sm:p-4 space-y-3">
+      <div key="trade-proposal" className="glass-panel p-3 sm:p-4 space-y-3">
         <h3 className="font-display text-sm gold-text font-semibold flex items-center gap-2">
           <Handshake className="w-4 h-4" /> Trade Proposal
         </h3>
