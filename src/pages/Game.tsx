@@ -5,11 +5,12 @@ import Board from '@/components/game/Board';
 import PlayerPanel from '@/components/game/PlayerPanel';
 import ActionPanel from '@/components/game/ActionPanel';
 import EventLog from '@/components/game/EventLog';
+import TradePanel from '@/components/game/TradePanel';
 import { isOwnable } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 
 export default function Game() {
-  const { state, playerId, roll, buy, skip, bid, pass, endTurn, resetGame } = useGame();
+  const { state, playerId, roll, buy, skip, bid, pass, endTurn, resetGame, acceptTrade, declineTrade } = useGame();
   const navigate = useNavigate();
 
   // Redirect if no game
@@ -67,6 +68,33 @@ export default function Game() {
     return () => clearTimeout(timer);
   }, [state, roll, buy, skip, bid, pass, endTurn, playerId]);
 
+  // Bot auto-respond to trades
+  useEffect(() => {
+    if (!state || state.phase !== 'trading' || !state.trade) return;
+    const recipient = state.players.find(p => p.id === state.trade!.toPlayerId);
+    if (!recipient?.isBot) return;
+
+    const timer = setTimeout(() => {
+      // Bot accepts if net value is positive for them
+      const t = state.trade!;
+      const offerValue = t.offerMoney + t.offerProperties.reduce((sum, ci) => {
+        const cell = state.board[ci];
+        return sum + (isOwnable(cell) ? cell.price : 0);
+      }, 0);
+      const requestValue = t.requestMoney + t.requestProperties.reduce((sum, ci) => {
+        const cell = state.board[ci];
+        return sum + (isOwnable(cell) ? cell.price : 0);
+      }, 0);
+
+      if (offerValue >= requestValue * 0.8) {
+        acceptTrade();
+      } else {
+        declineTrade();
+      }
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [state, acceptTrade, declineTrade]);
+
   if (!state || !state.started) return null;
 
   const handleBack = () => {
@@ -102,6 +130,7 @@ export default function Game() {
         {/* Right panel - Actions + Log */}
         <div className="lg:w-64 flex-shrink-0 space-y-3 order-3">
           <ActionPanel />
+          <TradePanel />
           <EventLog />
         </div>
       </div>

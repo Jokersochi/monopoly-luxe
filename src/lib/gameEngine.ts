@@ -1,5 +1,5 @@
 import {
-  GameState, Player, BoardCell, AuctionState, GamePhase,
+  GameState, Player, BoardCell, AuctionState, GamePhase, TradeOffer,
   isOwnable, PLAYER_COLORS, BOARD_SIZE, GO_BONUS, JAIL_POSITION, JAIL_FINE, STARTING_MONEY,
 } from './types';
 import { createBoard } from './boardData';
@@ -16,6 +16,7 @@ export function createGame(roomId: string, hostName: string, hostId: string): Ga
       isBot: false, color: PLAYER_COLORS[0],
     }],
     currentPlayerIndex: 0, phase: 'waiting', auction: null,
+    trade: null, preTradePhase: null,
     winnerId: null, log: [`${hostName} created the room`],
     started: false, dice: [1, 1], doublesCount: 0,
   };
@@ -428,4 +429,80 @@ export function getPlayerProperties(state: GameState, playerId: string): number[
   return state.board
     .filter(c => isOwnable(c) && c.ownerId === playerId)
     .map(c => c.index);
+}
+
+// ── Trading ──
+
+export function proposeTrade(state: GameState, trade: TradeOffer): GameState {
+  const from = state.players.find(p => p.id === trade.fromPlayerId);
+  const to = state.players.find(p => p.id === trade.toPlayerId);
+  if (!from || !to || from.bankrupt || to.bankrupt) return state;
+  if (trade.offerMoney > from.money || trade.requestMoney > to.money) return state;
+
+  // Verify ownership
+  for (const ci of trade.offerProperties) {
+    const cell = state.board[ci];
+    if (!isOwnable(cell) || cell.ownerId !== from.id) return state;
+    if (cell.type === 'property' && cell.houses > 0) return state;
+  }
+  for (const ci of trade.requestProperties) {
+    const cell = state.board[ci];
+    if (!isOwnable(cell) || cell.ownerId !== to.id) return state;
+    if (cell.type === 'property' && cell.houses > 0) return state;
+  }
+
+  const prePhase = state.phase === 'trading' ? state.preTradePhase : state.phase;
+  return {
+    ...state, phase: 'trading', trade, preTradePhase: prePhase,
+    log: [...state.log, `🤝 ${from.name} proposed a trade to ${to.name}`],
+  };
+}
+
+export function acceptTrade(state: GameState): GameState {
+  const t = state.trade;
+  if (!t || state.phase !== 'trading') return state;
+
+  const ps = clonePlayers(state);
+  const fi = ps.findIndex(p => p.id === t.fromPlayerId);
+  const ti = ps.findIndex(p => p.id === t.toPlayerId);
+  if (fi === -1 || ti === -1) return cancelTrade(state);
+
+  ps[fi] = { ...ps[fi], money: ps[fi].money - t.offerMoney + t.requestMoney };
+  ps[ti] = { ...ps[ti], money: ps[ti].money - t.requestMoney + t.offerMoney };
+
+  const board = state.board.map(cell => {
+    if (!isOwnable(cell)) return cell;
+    if (t.offerProperties.includes(cell.index) && cell.ownerId === t.fromPlayerId) {
+      return { ...cell, ownerId: t.toPlayerId };
+    }
+    if (t.requestProperties.includes(cell.index) && cell.ownerId === t.toPlayerId) {
+      return { ...cell, ownerId: t.fromPlayerId };
+    }
+    return cell;
+  });
+
+  const fromName = ps[fi].name;
+  const toName = ps[ti].name;
+  return {
+    ...state, players: ps, board, trade: null,
+    phase: state.preTradePhase || 'end-turn', preTradePhase: null,
+    log: [...state.log, `✅ ${toName} accepted the trade with ${fromName}!`],
+  };
+}
+
+export function declineTrade(state: GameState): GameState {
+  if (!state.trade || state.phase !== 'trading') return state;
+  const toName = state.players.find(p => p.id === state.trade!.toPlayerId)?.name;
+  return {
+    ...state, trade: null,
+    phase: state.preTradePhase || 'end-turn', preTradePhase: null,
+    log: [...state.log, `❌ ${toName} declined the trade`],
+  };
+}
+
+export function cancelTrade(state: GameState): GameState {
+  return {
+    ...state, trade: null,
+    phase: state.preTradePhase || 'end-turn', preTradePhase: null,
+  };
 }

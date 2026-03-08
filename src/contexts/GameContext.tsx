@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { GameState } from '@/lib/types';
+import { GameState, TradeOffer } from '@/lib/types';
 import * as engine from '@/lib/gameEngine';
 
 interface GameContextType {
@@ -17,6 +17,10 @@ interface GameContextType {
   endTurn: () => void;
   payFine: () => void;
   resetGame: () => void;
+  proposeTrade: (trade: TradeOffer) => void;
+  acceptTrade: () => void;
+  declineTrade: () => void;
+  cancelTrade: () => void;
 }
 
 const GameContext = createContext<GameContextType | null>(null);
@@ -54,8 +58,17 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const payFine = useCallback(() => setState(prev => prev ? engine.payJailFine(prev) : prev), []);
   const resetGame = useCallback(() => { setState(null); botCount = 0; }, []);
 
+  const doProposeTrade = useCallback((trade: TradeOffer) => setState(prev => prev ? engine.proposeTrade(prev, trade) : prev), []);
+  const doAcceptTrade = useCallback(() => setState(prev => prev ? engine.acceptTrade(prev) : prev), []);
+  const doDeclineTrade = useCallback(() => setState(prev => prev ? engine.declineTrade(prev) : prev), []);
+  const doCancelTrade = useCallback(() => setState(prev => prev ? engine.cancelTrade(prev) : prev), []);
+
   return (
-    <GameContext.Provider value={{ state, playerId, createRoom, addBot, start, roll, buy, skip, bid, pass, build, endTurn: doEndTurn, payFine, resetGame }}>
+    <GameContext.Provider value={{
+      state, playerId, createRoom, addBot, start, roll, buy, skip, bid, pass, build,
+      endTurn: doEndTurn, payFine, resetGame,
+      proposeTrade: doProposeTrade, acceptTrade: doAcceptTrade, declineTrade: doDeclineTrade, cancelTrade: doCancelTrade,
+    }}>
       {children}
     </GameContext.Provider>
   );
