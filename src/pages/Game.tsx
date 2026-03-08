@@ -130,6 +130,7 @@ export default function Game() {
         {/* Right panel - Actions + Log */}
         <div className="lg:w-64 flex-shrink-0 space-y-3 order-3">
           <ActionPanel />
+          <TradePanel />
           <EventLog />
         </div>
       </div>
