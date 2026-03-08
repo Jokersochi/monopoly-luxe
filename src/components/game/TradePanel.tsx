@@ -27,7 +27,7 @@ export default function TradePanel() {
     const isProposer = t.fromPlayerId === playerId;
 
     return (
-      <div className="glass-panel p-3 sm:p-4 space-y-3">
+      <div key="trade-proposal" className="glass-panel p-3 sm:p-4 space-y-3">
         <h3 className="font-display text-sm gold-text font-semibold flex items-center gap-2">
           <Handshake className="w-4 h-4" /> Trade Proposal
         </h3>
@@ -109,19 +109,20 @@ export default function TradePanel() {
       offerMoney: Math.max(0, offerMoney),
       requestMoney: Math.max(0, requestMoney),
     };
-    proposeTrade(trade);
     setOfferProps([]);
     setRequestProps([]);
     setOfferMoney(0);
     setRequestMoney(0);
     setIsOpen(false);
+    // Defer the state change to next tick to avoid DOM conflicts
+    setTimeout(() => proposeTrade(trade), 0);
   };
 
   // Can only trade when not in auction or trading phase
   if (state.phase === 'auction' || state.phase === 'trading' || state.phase === 'waiting') return null;
 
   return (
-    <div className="glass-panel p-3 sm:p-4 space-y-2">
+    <div key="trade-builder" className="glass-panel p-3 sm:p-4 space-y-2">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between text-sm"
