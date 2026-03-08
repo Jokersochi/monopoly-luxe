@@ -121,7 +121,7 @@ export default function TradePanel() {
   if (state.phase === 'auction' || state.phase === 'trading' || state.phase === 'waiting') return null;
 
   return (
-    <div className="glass-panel p-3 sm:p-4 space-y-2">
+    <div key="trade-builder" className="glass-panel p-3 sm:p-4 space-y-2">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between text-sm"
