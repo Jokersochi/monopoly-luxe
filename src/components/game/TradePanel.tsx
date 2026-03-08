@@ -109,12 +109,13 @@ export default function TradePanel() {
       offerMoney: Math.max(0, offerMoney),
       requestMoney: Math.max(0, requestMoney),
     };
-    proposeTrade(trade);
     setOfferProps([]);
     setRequestProps([]);
     setOfferMoney(0);
     setRequestMoney(0);
     setIsOpen(false);
+    // Defer the state change to next tick to avoid DOM conflicts
+    setTimeout(() => proposeTrade(trade), 0);
   };
 
   // Can only trade when not in auction or trading phase
