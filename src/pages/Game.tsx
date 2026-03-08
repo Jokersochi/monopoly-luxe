@@ -5,11 +5,12 @@ import Board from '@/components/game/Board';
 import PlayerPanel from '@/components/game/PlayerPanel';
 import ActionPanel from '@/components/game/ActionPanel';
 import EventLog from '@/components/game/EventLog';
+import TradePanel from '@/components/game/TradePanel';
 import { isOwnable } from '@/lib/types';
 import { ArrowLeft } from 'lucide-react';
 
 export default function Game() {
-  const { state, playerId, roll, buy, skip, bid, pass, endTurn, resetGame } = useGame();
+  const { state, playerId, roll, buy, skip, bid, pass, endTurn, resetGame, acceptTrade, declineTrade } = useGame();
   const navigate = useNavigate();
 
   // Redirect if no game
