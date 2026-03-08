@@ -1,5 +1,5 @@
 import {
-  GameState, Player, BoardCell, AuctionState, GamePhase,
+  GameState, Player, BoardCell, AuctionState, GamePhase, TradeOffer,
   isOwnable, PLAYER_COLORS, BOARD_SIZE, GO_BONUS, JAIL_POSITION, JAIL_FINE, STARTING_MONEY,
 } from './types';
 import { createBoard } from './boardData';
