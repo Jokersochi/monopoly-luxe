@@ -68,7 +68,16 @@ export interface AuctionState {
   currentBidderIndex: number;
 }
 
-export type GamePhase = 'waiting' | 'rolling' | 'pending-buy' | 'auction' | 'end-turn' | 'ended';
+export interface TradeOffer {
+  fromPlayerId: string;
+  toPlayerId: string;
+  offerProperties: number[];   // cell indices offered
+  requestProperties: number[]; // cell indices requested
+  offerMoney: number;
+  requestMoney: number;
+}
+
+export type GamePhase = 'waiting' | 'rolling' | 'pending-buy' | 'auction' | 'trading' | 'end-turn' | 'ended';
 
 export interface GameState {
   roomId: string;
@@ -77,6 +86,8 @@ export interface GameState {
   currentPlayerIndex: number;
   phase: GamePhase;
   auction: AuctionState | null;
+  trade: TradeOffer | null;
+  preTradePhase: GamePhase | null;
   winnerId: string | null;
   log: string[];
   started: boolean;

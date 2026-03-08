@@ -16,6 +16,7 @@ export function createGame(roomId: string, hostName: string, hostId: string): Ga
       isBot: false, color: PLAYER_COLORS[0],
     }],
     currentPlayerIndex: 0, phase: 'waiting', auction: null,
+    trade: null, preTradePhase: null,
     winnerId: null, log: [`${hostName} created the room`],
     started: false, dice: [1, 1], doublesCount: 0,
   };
