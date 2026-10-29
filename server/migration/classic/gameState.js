@@ -103,7 +103,30 @@ export function applyTradeAccept(state) {
 
   const from = next.players[fromIndex];
   const to = next.players[toIndex];
-  if (from.money < trade.offerMoney || to.money < trade.requestMoney) return next;
+  const hasValidMoney =
+    Number.isFinite(trade.offerMoney) &&
+    Number.isFinite(trade.requestMoney) &&
+    trade.offerMoney >= 0 &&
+    trade.requestMoney >= 0;
+  const fromOwnsOffer = trade.offerProperties.every(
+    (cellIndex) => next.boardState[cellIndex]?.ownerId === trade.fromPlayerId,
+  );
+  const toOwnsRequest = trade.requestProperties.every(
+    (cellIndex) => next.boardState[cellIndex]?.ownerId === trade.toPlayerId,
+  );
+  if (
+    from.id === to.id ||
+    from.bankrupt ||
+    to.bankrupt ||
+    !hasValidMoney ||
+    !fromOwnsOffer ||
+    !toOwnsRequest ||
+    from.money < trade.offerMoney ||
+    to.money < trade.requestMoney
+  ) {
+    next.pendingTrade = null;
+    return next;
+  }
 
   trade.offerProperties.forEach((cellIndex) => {
     if (next.boardState[cellIndex]?.ownerId === trade.fromPlayerId) {
@@ -283,17 +306,20 @@ export function applyAuctionPass(state, playerId) {
   }
 
   if (remaining.length === 1) {
-    const winnerId = remaining[0];
+    const winnerId = next.auction.highestBidderId;
     const index = next.players.findIndex((player) => player.id === winnerId);
     const cellIndex = next.auction.cellIndex;
-    const price = next.auction.currentBid > 0
-      ? next.auction.currentBid
-      : next.auction.cost;
 
-    if (index >= 0 && next.players[index].money >= price) {
+    // Passing is not a purchase. Award an auction only after a real bid.
+    if (
+      winnerId &&
+      next.auction.currentBid > 0 &&
+      index >= 0 &&
+      next.players[index].money >= next.auction.currentBid
+    ) {
       next.players[index] = {
         ...next.players[index],
-        money: next.players[index].money - price,
+        money: next.players[index].money - next.auction.currentBid,
       };
       next.boardState[cellIndex] = {
         ...next.boardState[cellIndex],
