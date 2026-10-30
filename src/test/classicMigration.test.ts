@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  applyAuctionBid,
   applyAuctionPass,
   applyPassBuy,
   applyTradeAccept,
@@ -9,6 +10,18 @@ import {
 } from "../../server/migration/classic/gameState.js";
 
 describe("classic migration rules", () => {
+  it("keeps an unbid auction open for the remaining player", () => {
+    const state = createInitialState(["1", "2"]);
+    state.pendingAction = { type: "buy", cellIndex: 1, cost: 60 };
+    const auction = applyAuctionPass(applyPassBuy(state), "1");
+    expect(auction.phase).toBe("auction");
+    expect(applyAuctionPass(auction, "outsider")).toEqual(auction);
+    for (const amount of [NaN, Infinity, -1, 1.5]) {
+      expect(applyAuctionBid(auction, "2", amount)).toEqual(auction);
+    }
+    const bid = applyAuctionBid(auction, "2", 20);
+    expect(bid.auction.currentBid).toBe(20);
+  });
   it("does not award an unbid property when every player passes", () => {
     const state = createInitialState(["1", "2"]);
     state.pendingAction = { type: "buy", cellIndex: 1, cost: 60 };
@@ -46,3 +59,4 @@ describe("classic migration rules", () => {
     expect(accepted.pendingTrade).toBeNull();
   });
 });
+
