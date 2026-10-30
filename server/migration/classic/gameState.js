@@ -253,6 +253,7 @@ function getActivePlayerIds(state) {
 
 export function applyAuctionBid(state, playerId, amount) {
   const next = cloneState(state);
+  if (!Number.isSafeInteger(amount) || amount <= 0) return next;
   if (next.phase !== "auction" || !next.auction) return next;
   if (next.auction.passedPlayerIds.includes(playerId)) return next;
 
@@ -271,6 +272,7 @@ export function applyAuctionBid(state, playerId, amount) {
 export function applyAuctionPass(state, playerId) {
   const next = cloneState(state);
   if (next.phase !== "auction" || !next.auction) return next;
+  if (!getActivePlayerIds(next).includes(playerId)) return next;
   if (next.auction.passedPlayerIds.includes(playerId)) return next;
 
   next.auction = {
@@ -305,7 +307,7 @@ export function applyAuctionPass(state, playerId) {
     return finishCellAction(next);
   }
 
-  if (remaining.length === 1) {
+  if (remaining.length === 1 && remaining[0] === next.auction.highestBidderId) {
     const winnerId = next.auction.highestBidderId;
     const index = next.players.findIndex((player) => player.id === winnerId);
     const cellIndex = next.auction.cellIndex;
@@ -530,3 +532,4 @@ export function applyBuild(state, cellIndex) {
   };
   return next;
 }
+
