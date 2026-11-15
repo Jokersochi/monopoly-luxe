@@ -1,6 +1,6 @@
-import { createClient } from 'npm:@supabase/supabase-js@2';
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
-import { z } from 'npm:zod@3';
+import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
+import { corsHeaders } from 'npm:@supabase/supabase-js@2.119.0/cors';
+import { z } from 'npm:zod@4.6.7';
 import { createGame, addPlayer } from '../_shared/gameEngine.ts';
 import { applyIntent, botStep } from '../_shared/actions.ts';
 import type { GameState } from '../_shared/types.ts';
