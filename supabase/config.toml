@@ -1,1 +1,4 @@
 project_id = "chksejnwjhrgczvfctru"
+
+[functions.game-room]
+verify_jwt = false
