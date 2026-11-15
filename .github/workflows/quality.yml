@@ -24,6 +24,7 @@ jobs:
       - name: Synchronize lockfile
         run: |
           npm install --package-lock-only --ignore-scripts
+          npm audit fix --omit=dev --package-lock-only --ignore-scripts || true
           if ! git diff --quiet -- package-lock.json && [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" = "prod-hardening-2026-11-15" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
