@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { useGame } from '@/contexts/GameContext';
 import { getPlayerProperties } from '@/lib/gameEngine';
@@ -5,7 +6,7 @@ import { isOwnable, TradeOffer } from '@/lib/types';
 import { Handshake, X, Check, ChevronDown, ChevronUp } from 'lucide-react';
 
 export default function TradePanel() {
-  const { state, playerId, proposeTrade, acceptTrade, declineTrade, cancelTrade } = useGame();
+  const { state, playerId, proposeTrade, acceptTrade, declineTrade, cancelTrade, busy } = useGame();
   const [isOpen, setIsOpen] = useState(false);
   const [targetId, setTargetId] = useState('');
   const [offerProps, setOfferProps] = useState<number[]>([]);
@@ -28,9 +29,9 @@ export default function TradePanel() {
 
     return (
       <div key="trade-proposal" className="glass-panel p-3 sm:p-4 space-y-3">
-        <h3 className="font-display text-sm gold-text font-semibold flex items-center gap-2">
+        <h2 className="font-display text-sm gold-text font-semibold flex items-center gap-2">
           <Handshake className="w-4 h-4" /> Trade Proposal
-        </h3>
+        </h2>
 
         <div className="space-y-2 text-xs">
           <div className="bg-secondary/50 rounded-lg p-2">
@@ -58,18 +59,18 @@ export default function TradePanel() {
 
         {isRecipient && (
           <div className="flex gap-2">
-            <button onClick={acceptTrade} className="btn-gold flex-1 flex items-center justify-center gap-1 text-xs">
+            <Button disabled={busy} onClick={acceptTrade} className="btn-gold flex-1 flex items-center justify-center gap-1 text-xs">
               <Check className="w-3 h-3" /> Accept
-            </button>
-            <button onClick={declineTrade} className="btn-glass flex-1 flex items-center justify-center gap-1 text-xs">
+            </Button>
+            <Button disabled={busy} onClick={declineTrade} className="btn-glass flex-1 flex items-center justify-center gap-1 text-xs">
               <X className="w-3 h-3" /> Decline
-            </button>
+            </Button>
           </div>
         )}
         {isProposer && (
-          <button onClick={cancelTrade} className="btn-glass w-full text-xs flex items-center justify-center gap-1">
+          <Button disabled={busy} onClick={cancelTrade} className="btn-glass w-full text-xs flex items-center justify-center gap-1">
             <X className="w-3 h-3" /> Cancel Trade
-          </button>
+          </Button>
         )}
         {!isRecipient && !isProposer && (
           <p className="text-xs text-muted-foreground italic text-center">
@@ -83,14 +84,14 @@ export default function TradePanel() {
   // Trade builder
   const myProps = getPlayerProperties(state, playerId).filter(ci => {
     const cell = state.board[ci];
-    return !(cell.type === 'property' && cell.houses > 0);
+    return !(cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0));
   });
   const tradeable = state.players.filter(p => p.id !== playerId && !p.bankrupt);
 
   const targetPlayer = state.players.find(p => p.id === targetId);
   const targetProps = targetId ? getPlayerProperties(state, targetId).filter(ci => {
     const cell = state.board[ci];
-    return !(cell.type === 'property' && cell.houses > 0);
+    return !(cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0));
   }) : [];
 
   const toggleProp = (ci: number, list: number[], setter: (v: number[]) => void) => {
@@ -115,30 +116,31 @@ export default function TradePanel() {
     setRequestMoney(0);
     setIsOpen(false);
     // Defer the state change to next tick to avoid DOM conflicts
-    setTimeout(() => proposeTrade(trade), 0);
+    proposeTrade(trade);
   };
 
   // Can only trade when not in auction or trading phase
-  if (state.phase === 'auction' || state.phase === 'trading' || state.phase === 'waiting') return null;
+  if (!['rolling', 'end-turn'].includes(state.phase) || state.players[state.currentPlayerIndex]?.id !== playerId) return null;
 
   return (
     <div key="trade-builder" className="glass-panel p-3 sm:p-4 space-y-2">
-      <button
-        onClick={() => setIsOpen(!isOpen)}
+      <Button
+        aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}
         className="w-full flex items-center justify-between text-sm"
       >
         <span className="font-display gold-text font-semibold flex items-center gap-2">
           <Handshake className="w-4 h-4" /> Trade
         </span>
         {isOpen ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-      </button>
+      </Button>
 
       {isOpen && (
         <div className="space-y-3 pt-1">
           {/* Target player */}
           <div>
-            <label className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">Trade with</label>
+            <p className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">Trade with</p>
             <select
+              aria-label="Trade with"
               value={targetId}
               onChange={e => { setTargetId(e.target.value); setRequestProps([]); }}
               className="w-full mt-1 bg-muted border border-border rounded px-2 py-1.5 text-xs text-foreground"
@@ -154,11 +156,11 @@ export default function TradePanel() {
             <>
               {/* Your offer */}
               <div>
-                <label className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">You offer</label>
+                <p className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">You offer</p>
                 {myProps.length > 0 ? (
                   <div className="flex flex-wrap gap-1 mt-1">
                     {myProps.map(ci => (
-                      <button
+                      <Button
                         key={ci}
                         onClick={() => toggleProp(ci, offerProps, setOfferProps)}
                         className={`text-[0.6rem] px-1.5 py-0.5 rounded border transition-colors ${
@@ -168,7 +170,7 @@ export default function TradePanel() {
                         }`}
                       >
                         {state.board[ci].name}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 ) : (
@@ -177,6 +179,7 @@ export default function TradePanel() {
                 <div className="mt-1 flex items-center gap-1">
                   <span className="text-[0.65rem] text-muted-foreground">$</span>
                   <input
+                    aria-label="Trade money"
                     type="number"
                     min={0}
                     max={me.money}
@@ -189,11 +192,11 @@ export default function TradePanel() {
 
               {/* You request */}
               <div>
-                <label className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">You want</label>
+                <p className="text-[0.65rem] text-muted-foreground uppercase tracking-wider">You want</p>
                 {targetProps.length > 0 ? (
                   <div className="flex flex-wrap gap-1 mt-1">
                     {targetProps.map(ci => (
-                      <button
+                      <Button
                         key={ci}
                         onClick={() => toggleProp(ci, requestProps, setRequestProps)}
                         className={`text-[0.6rem] px-1.5 py-0.5 rounded border transition-colors ${
@@ -203,7 +206,7 @@ export default function TradePanel() {
                         }`}
                       >
                         {state.board[ci].name}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 ) : (
@@ -212,6 +215,7 @@ export default function TradePanel() {
                 <div className="mt-1 flex items-center gap-1">
                   <span className="text-[0.65rem] text-muted-foreground">$</span>
                   <input
+                    aria-label="Requested money"
                     type="number"
                     min={0}
                     max={targetPlayer?.money ?? 0}
@@ -222,13 +226,13 @@ export default function TradePanel() {
                 </div>
               </div>
 
-              <button
+              <Button
                 onClick={handlePropose}
-                disabled={!canPropose}
+                disabled={busy || !canPropose}
                 className="btn-gold w-full text-xs flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <Handshake className="w-3 h-3" /> Propose Trade
-              </button>
+              </Button>
             </>
           )}
         </div>

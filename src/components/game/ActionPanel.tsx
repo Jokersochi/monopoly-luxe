@@ -1,3 +1,4 @@
+import { Button } from '@/components/ui/button';
 import { useGame } from '@/contexts/GameContext';
 import { getOwnedMonopolies } from '@/lib/gameEngine';
 import { isOwnable } from '@/lib/types';
@@ -5,7 +6,7 @@ import { Dice1, ShoppingCart, X, ArrowRight, Gavel, Hammer, DollarSign } from 'l
 import { useState } from 'react';
 
 export default function ActionPanel() {
-  const { state, playerId, roll, buy, skip, bid, pass, build, endTurn, payFine } = useGame();
+  const { state, playerId, roll, buy, skip, bid, pass, build, endTurn, payFine, busy } = useGame();
   const [bidAmount, setBidAmount] = useState(10);
 
   if (!state || !state.started) return null;
@@ -20,20 +21,21 @@ export default function ActionPanel() {
     const winner = state.players.find(p => p.id === state.winnerId);
     return (
       <div className="glass-panel p-4 text-center space-y-3">
-        <h3 className="font-display text-lg gold-text">🏆 Game Over!</h3>
+        <h2 className="font-display text-lg gold-text">🏆 Game Over!</h2>
         <p className="text-sm text-foreground">{winner?.name} wins!</p>
       </div>
     );
   }
 
   // During auctions, any non-bankrupt player can act
-  const isAuction = phase === 'auction' && state.auction;
-  const auctionBidderId = isAuction ? state.auction!.activePlayerIds[state.auction!.currentBidderIndex] : null;
+  const auction = state.auction;
+  const isAuction = phase === 'auction' && auction;
+  const auctionBidderId = isAuction ? auction.activePlayerIds[auction.currentBidderIndex] : null;
   const isMyAuctionTurn = auctionBidderId === playerId;
 
   return (
     <div className="glass-panel p-3 sm:p-4 space-y-3">
-      <h3 className="font-display text-sm sm:text-base gold-text font-semibold tracking-wide">Actions</h3>
+      <h2 className="font-display text-sm sm:text-base gold-text font-semibold tracking-wide">Actions</h2>
 
       {/* Current cell info */}
       <div className="text-xs sm:text-sm text-muted-foreground bg-secondary/50 rounded-lg p-2">
@@ -44,21 +46,21 @@ export default function ActionPanel() {
 
       {/* Roll */}
       {isMyTurn && phase === 'rolling' && !player.inJail && (
-        <button onClick={roll} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
+        <Button disabled={busy} onClick={roll} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
           <Dice1 className="w-4 h-4" /> Roll Dice
-        </button>
+        </Button>
       )}
 
       {/* Jail options */}
       {isMyTurn && phase === 'rolling' && player.inJail && (
         <div className="space-y-2">
-          <button onClick={roll} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
+          <Button disabled={busy} onClick={roll} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
             <Dice1 className="w-4 h-4" /> Roll for Doubles
-          </button>
+          </Button>
           {player.money >= 50 && (
-            <button onClick={payFine} className="btn-glass w-full flex items-center justify-center gap-2 text-sm">
+            <Button disabled={busy} onClick={payFine} className="btn-glass w-full flex items-center justify-center gap-2 text-sm">
               <DollarSign className="w-4 h-4" /> Pay $50 Fine
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -66,12 +68,12 @@ export default function ActionPanel() {
       {/* Buy / Skip */}
       {isMyTurn && phase === 'pending-buy' && isOwnable(cell) && (
         <div className="space-y-2">
-          <button onClick={buy} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
+          <Button disabled={busy} onClick={buy} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
             <ShoppingCart className="w-4 h-4" /> Buy ${cell.price}
-          </button>
-          <button onClick={skip} className="btn-glass w-full flex items-center justify-center gap-2 text-sm">
+          </Button>
+          <Button disabled={busy} onClick={skip} className="btn-glass w-full flex items-center justify-center gap-2 text-sm">
             <X className="w-4 h-4" /> Pass → Auction
-          </button>
+          </Button>
         </div>
       )}
 
@@ -79,25 +81,26 @@ export default function ActionPanel() {
       {isAuction && (
         <div className="space-y-2 bg-secondary/50 rounded-lg p-2">
           <div className="text-xs text-muted-foreground">
-            Auction: <span className="text-primary">{state.board[state.auction!.cellIndex].name}</span>
-            {' • '}Bid: <span className="text-primary font-semibold">${state.auction!.currentBid}</span>
-            {state.auction!.highestBidderId && (
-              <> by {state.players.find(p => p.id === state.auction!.highestBidderId)?.name}</>
+            Auction: <span className="text-primary">{state.board[auction.cellIndex].name}</span>
+            {' • '}Bid: <span className="text-primary font-semibold">${auction.currentBid}</span>
+            {auction.highestBidderId && (
+              <> by {state.players.find(p => p.id === auction.highestBidderId)?.name}</>
             )}
           </div>
           {isMyAuctionTurn && (
             <div className="flex gap-2">
               <input
                 type="number"
-                value={bidAmount}
-                onChange={e => setBidAmount(Math.max(state.auction!.currentBid + 1, Number(e.target.value)))}
-                className="flex-1 bg-muted border border-border rounded px-2 py-1 text-sm text-foreground"
-                min={state.auction!.currentBid + 1}
+                aria-label="Auction bid amount"
+                value={Math.max(bidAmount, auction.currentBid + 1)}
+                onChange={e => setBidAmount(Math.max(auction.currentBid + 1, Number(e.target.value)))}
+                className="min-w-0 w-20 flex-1 bg-muted border border-border rounded px-2 py-1 text-sm text-foreground"
+                min={auction.currentBid + 1}
               />
-              <button onClick={() => { bid(bidAmount); setBidAmount(bidAmount + 10); }} className="btn-gold text-xs px-3">
+              <Button aria-label="Place bid" disabled={busy} onClick={() => { bid(Math.max(bidAmount, auction.currentBid + 1)); setBidAmount(bidAmount + 10); }} className="btn-gold text-xs px-3">
                 <Gavel className="w-3 h-3" />
-              </button>
-              <button onClick={pass} className="btn-glass text-xs px-3">Pass</button>
+              </Button>
+              <Button disabled={busy} onClick={pass} className="btn-glass text-xs px-3">Pass</Button>
             </div>
           )}
           {!isMyAuctionTurn && (
@@ -116,9 +119,9 @@ export default function ActionPanel() {
             {buildable.map(ci => {
               const c = state.board[ci];
               return (
-                <button key={ci} onClick={() => build(ci)} className="btn-glass text-[0.6rem] px-2 py-1" title={c.name}>
+                <Button disabled={busy} key={ci} onClick={() => build(ci)} className="btn-glass text-[0.6rem] px-2 py-1" title={c.name}>
                   {c.name.substring(0, 10)}… ${c.type === 'property' ? c.houseCost : 0}
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -127,9 +130,9 @@ export default function ActionPanel() {
 
       {/* End Turn */}
       {isMyTurn && phase === 'end-turn' && (
-        <button onClick={endTurn} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
+        <Button disabled={busy} onClick={endTurn} className="btn-gold w-full flex items-center justify-center gap-2 text-sm">
           <ArrowRight className="w-4 h-4" /> End Turn
-        </button>
+        </Button>
       )}
 
       {/* Not my turn */}

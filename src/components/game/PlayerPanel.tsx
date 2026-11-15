@@ -8,8 +8,8 @@ export default function PlayerPanel() {
 
   return (
     <div className="glass-panel p-3 sm:p-4 space-y-2">
-      <h3 className="font-display text-sm sm:text-base gold-text font-semibold tracking-wide">Players</h3>
-      <div className="space-y-2">
+      <h2 className="font-display text-sm sm:text-base gold-text font-semibold tracking-wide">Players</h2>
+      <div className="player-list space-y-2">
         {state.players.map((p, i) => {
           const isCurrent = i === state.currentPlayerIndex && state.started && !p.bankrupt;
           const props = getPlayerProperties(state, p.id);
@@ -26,12 +26,12 @@ export default function PlayerPanel() {
                 <div className="flex items-center gap-1">
                   {p.isBot ? <Bot className="w-3 h-3 text-muted-foreground" /> : <User className="w-3 h-3 text-muted-foreground" />}
                   <span className="text-xs sm:text-sm font-medium truncate">{p.name}</span>
-                  {p.inJail && <Lock className="w-3 h-3 text-destructive" />}
+                  {p.inJail && <span className="sr-only">In jail</span>}{p.inJail && <Lock className="w-3 h-3 text-destructive" />}
                   {p.bankrupt && <span className="text-[0.6rem] text-destructive">BANKRUPT</span>}
                 </div>
                 <div className="flex items-center gap-2 text-[0.6rem] sm:text-xs text-muted-foreground">
                   <span className="text-primary font-semibold">${p.money.toLocaleString()}</span>
-                  <span>🏠 {props.length}</span>
+                  <span>{props.length} assets</span>{!p.connected && <span>Offline</span>}
                   {isCurrent && <span className="text-primary">◄ Turn</span>}
                 </div>
               </div>
