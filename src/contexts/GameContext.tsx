@@ -11,7 +11,8 @@ interface GameContextType {
   createRoom: (name: string) => void; joinRoom: (name: string, code: string) => void; practiceRoom: (name: string) => void;
   reconnect: () => void; ready: () => void; addBot: () => void; start: () => void;
   roll: () => void; buy: () => void; skip: () => void; bid: (amount: number) => void; pass: () => void;
-  build: (index: number) => void; endTurn: () => void; payFine: () => void; resetGame: () => void;
+  build: (index: number) => void; mortgage: (index: number) => void; redeem: (index: number) => void;
+  endTurn: () => void; payFine: () => void; resetGame: () => void;
   proposeTrade: (trade: TradeOffer) => void; acceptTrade: () => void; declineTrade: () => void; cancelTrade: () => void;
 }
 const GameContext = createContext<GameContextType | null>(null);
@@ -114,6 +115,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     reconnect: () => void refresh(), ready: () => void send({ type: 'ready' }), addBot: () => void send({ type: 'add-bot' }), start: () => void send({ type: 'start' }),
     roll: () => void send({ type: 'roll' }), buy: () => void send({ type: 'buy' }), skip: () => void send({ type: 'skip' }),
     bid: amount => void send({ type: 'bid', amount }), pass: () => void send({ type: 'pass' }), build: cellIndex => void send({ type: 'build', cellIndex }),
+    mortgage: cellIndex => void send({ type: 'mortgage', cellIndex }), redeem: cellIndex => void send({ type: 'redeem', cellIndex }),
     endTurn: () => void send({ type: 'end' }), payFine: () => void send({ type: 'fine' }), resetGame,
     proposeTrade: trade => void send({ type: 'trade', trade }), acceptTrade: () => void send({ type: 'accept' }), declineTrade: () => void send({ type: 'decline' }), cancelTrade: () => void send({ type: 'cancel' }),
   }}>{children}</GameContext.Provider>;
