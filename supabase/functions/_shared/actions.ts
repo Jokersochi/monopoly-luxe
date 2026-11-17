@@ -27,6 +27,8 @@ export function applyIntent(state: GameState, actor: string, intent: Intent): Ga
       case 'end': next = engine.endTurn(state); break;
       case 'fine': next = engine.payJailFine(state); break;
       case 'build': next = engine.buildHouse(state, intent.cellIndex ?? -1); break;
+      case 'mortgage': next = engine.mortgageProperty(state, intent.cellIndex ?? -1); break;
+      case 'redeem': next = engine.redeemProperty(state, intent.cellIndex ?? -1); break;
       case 'trade': if (intent.trade?.fromPlayerId === actor) next = engine.proposeTrade(state, intent.trade); break;
     }
   }
