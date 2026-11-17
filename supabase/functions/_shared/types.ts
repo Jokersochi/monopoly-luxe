@@ -7,6 +7,8 @@ export interface PropertyCell {
   rent: number[];
   houseCost: number;
   ownerId: string | null;
+  /** Optional for compatibility with rooms saved before mortgages existed. */
+  mortgaged?: boolean;
   houses: number;
 }
 
@@ -16,6 +18,8 @@ export interface RailroadCell {
   name: string;
   price: number;
   ownerId: string | null;
+  /** Optional for compatibility with rooms saved before mortgages existed. */
+  mortgaged?: boolean;
 }
 
 export interface UtilityCell {
@@ -24,6 +28,8 @@ export interface UtilityCell {
   name: string;
   price: number;
   ownerId: string | null;
+  /** Optional for compatibility with rooms saved before mortgages existed. */
+  mortgaged?: boolean;
 }
 
 export interface TaxCell {
