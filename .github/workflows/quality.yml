@@ -36,6 +36,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Typecheck
+        run: npx tsc -p tsconfig.app.json --noEmit
       - name: Test
         run: npm test
       - name: Build
