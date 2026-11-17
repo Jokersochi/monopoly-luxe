@@ -14,7 +14,7 @@ const schema = z.object({
   roomId: z.string().regex(/^[A-F0-9]{8}$/).optional(),
   name: z.string().trim().min(1).max(24).optional(),
   version: z.number().int().min(0).optional(),
-  intent: z.object({ type: z.enum(['ready', 'add-bot', 'start', 'roll', 'buy', 'skip', 'bid', 'pass', 'end', 'fine', 'build', 'trade', 'accept', 'decline', 'cancel']), amount: money.optional(), cellIndex: z.number().int().min(0).max(41).optional(), trade: tradeSchema.optional() }).strict().optional(),
+  intent: z.object({ type: z.enum(['ready', 'add-bot', 'start', 'roll', 'buy', 'skip', 'bid', 'pass', 'end', 'fine', 'build', 'mortgage', 'redeem', 'trade', 'accept', 'decline', 'cancel']), amount: money.optional(), cellIndex: z.number().int().min(0).max(41).optional(), trade: tradeSchema.optional() }).strict().optional(),
 }).strict();
 type Member = { hash: string; seen: number };
 type Room = { id: string; state: GameState; version: number; members: Record<string, Member>; last_action_at: string; expires_at: string };
