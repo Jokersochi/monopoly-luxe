@@ -1,12 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { useGame } from '@/contexts/GameContext';
-import { getOwnedMonopolies } from '@/lib/gameEngine';
+import { canMortgage, canRedeem, getMortgageValue, getOwnedMonopolies, getPlayerProperties, getRedemptionCost } from '@/lib/gameEngine';
 import { isOwnable } from '@/lib/types';
 import { Dice1, ShoppingCart, X, ArrowRight, Gavel, Hammer, DollarSign } from 'lucide-react';
 import { useState } from 'react';
 
 export default function ActionPanel() {
-  const { state, playerId, roll, buy, skip, bid, pass, build, endTurn, payFine, busy } = useGame();
+  const { state, playerId, roll, buy, skip, bid, pass, build, mortgage, redeem, endTurn, payFine, busy } = useGame();
   const [bidAmount, setBidAmount] = useState(10);
 
   if (!state || !state.started) return null;
@@ -16,6 +16,9 @@ export default function ActionPanel() {
   const cell = state.board[player?.position ?? 0];
   const phase = state.phase;
   const buildable = isMyTurn ? getOwnedMonopolies(state, playerId) : [];
+  const ownedCells = isMyTurn && phase === 'end-turn' ? getPlayerProperties(state, playerId) : [];
+  const mortgageable = ownedCells.filter(ci => canMortgage(state, ci));
+  const redeemable = ownedCells.filter(ci => canRedeem(state, ci));
 
   if (state.phase === 'ended') {
     const winner = state.players.find(p => p.id === state.winnerId);
@@ -125,6 +128,33 @@ export default function ActionPanel() {
               );
             })}
           </div>
+        </div>
+      )}
+
+      {/* Mortgage: server validates ownership, turn, phase and developed sets. */}
+      {isMyTurn && phase === 'end-turn' && (mortgageable.length > 0 || redeemable.length > 0) && (
+        <div className="space-y-2 border-t border-border pt-3">
+          <h3 className="text-xs text-muted-foreground flex items-center gap-1"><DollarSign className="w-3 h-3" /> Property financing</h3>
+          {mortgageable.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {mortgageable.map(ci => {
+                const asset = state.board[ci];
+                return <Button key={ci} disabled={busy} onClick={() => mortgage(ci)} variant="secondary" className="text-xs" title={asset.name} aria-label={`Mortgage ${asset.name} for ${getMortgageValue(asset)}`}>
+                  Mortgage {asset.name} +${getMortgageValue(asset)}
+                </Button>;
+              })}
+            </div>
+          )}
+          {redeemable.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {redeemable.map(ci => {
+                const asset = state.board[ci];
+                return <Button key={ci} disabled={busy} onClick={() => redeem(ci)} variant="outline" className="text-xs" title={asset.name} aria-label={`Redeem ${asset.name} for ${getRedemptionCost(asset)}`}>
+                  Redeem {asset.name} -${getRedemptionCost(asset)}
+                </Button>;
+              })}
+            </div>
+          )}
         </div>
       )}
 
