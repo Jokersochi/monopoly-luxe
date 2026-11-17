@@ -84,14 +84,14 @@ export default function TradePanel() {
   // Trade builder
   const myProps = getPlayerProperties(state, playerId).filter(ci => {
     const cell = state.board[ci];
-    return !(cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0));
+    return !(isOwnable(cell) && cell.mortgaged) && !(cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0));
   });
   const tradeable = state.players.filter(p => p.id !== playerId && !p.bankrupt);
 
   const targetPlayer = state.players.find(p => p.id === targetId);
   const targetProps = targetId ? getPlayerProperties(state, targetId).filter(ci => {
     const cell = state.board[ci];
-    return !(cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0));
+    return !(isOwnable(cell) && cell.mortgaged) && !(cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0));
   }) : [];
 
   const toggleProp = (ci: number, list: number[], setter: (v: number[]) => void) => {
