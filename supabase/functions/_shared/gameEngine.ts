@@ -124,6 +124,7 @@ export function resolveCell(state: GameState, random: () => number = Math.random
           return startAuction(state, player.position);
         }
       } else if (cell.ownerId !== player.id) {
+        if (cell.mortgaged) return { ...state, phase: 'end-turn', log: [...state.log, `${cell.name} is mortgaged; no rent owed`] };
         const rent = calculateRent(state, cell);
         return payRent(state, pi, cell.ownerId, rent, cell.name);
       }
@@ -150,6 +151,7 @@ export function resolveCell(state: GameState, random: () => number = Math.random
 }
 
 export function calculateRent(state: GameState, cell: BoardCell): number {
+  if (isOwnable(cell) && cell.mortgaged) return 0;
   if (cell.type === 'property') {
     if (cell.houses > 0) return cell.rent[cell.houses];
     const sameColor = state.board.filter(c => c.type === 'property' && c.color === cell.color);
@@ -245,7 +247,7 @@ export function buyProperty(state: GameState): GameState {
   const ps = clonePlayers(state);
   ps[pi] = { ...player, money: player.money - cell.price };
   const board = [...state.board];
-  board[ci] = { ...cell, ownerId: player.id };
+  board[ci] = { ...cell, ownerId: player.id, mortgaged: false };
 
   return { ...state, players: ps, board, phase: 'end-turn', log: [...state.log, `${player.name} bought ${cell.name} for $${cell.price} 🏠`] };
 }
@@ -319,7 +321,7 @@ function completeAuction(state: GameState, winnerId: string | null, amount: numb
   ps[wi] = { ...ps[wi], money: ps[wi].money - amount };
   const board = [...state.board];
   const cell = board[cellIndex];
-  if (isOwnable(cell)) board[cellIndex] = { ...cell, ownerId: winnerId };
+  if (isOwnable(cell)) board[cellIndex] = { ...cell, ownerId: winnerId, mortgaged: false };
 
   return { ...state, players: ps, board, phase: 'end-turn', auction: null, log: [...state.log, `${ps[wi].name} won the auction for ${state.board[cellIndex].name} at $${amount}!`] };
 }
@@ -331,10 +333,10 @@ export function buildHouse(state: GameState, cellIndex: number): GameState {
   const pi = state.currentPlayerIndex;
   const player = state.players[pi];
   const cell = state.board[cellIndex];
-  if (!cell || player.bankrupt || cell.type !== 'property' || cell.ownerId !== player.id || cell.houses >= 5 || player.money < cell.houseCost) return state;
+  if (!cell || player.bankrupt || cell.type !== 'property' || cell.ownerId !== player.id || cell.mortgaged || cell.houses >= 5 || player.money < cell.houseCost) return state;
 
   const sameColor = state.board.filter(c => c.type === 'property' && c.color === cell.color) as (typeof cell)[];
-  if (!sameColor.every(c => c.ownerId === player.id)) return state;
+  if (!sameColor.every(c => c.ownerId === player.id && !c.mortgaged)) return state;
 
   const minH = Math.min(...sameColor.map(c => c.houses));
   if (cell.houses > minH) return state;
@@ -353,7 +355,7 @@ export function getOwnedMonopolies(state: GameState, playerId: string): number[]
   const buildable: number[] = [];
   for (const prop of ownedProps) {
     const group = state.board.filter(c => c.type === 'property' && c.color === prop.color) as (BoardCell & { type: 'property' })[];
-    if (group.every(c => c.ownerId === playerId)) {
+    if (group.every(c => c.ownerId === playerId && !c.mortgaged)) {
       const minH = Math.min(...group.map(c => c.houses));
       if (prop.houses <= minH && prop.houses < 5) {
         buildable.push(prop.index);
@@ -361,6 +363,63 @@ export function getOwnedMonopolies(state: GameState, playerId: string): number[]
     }
   }
   return [...new Set(buildable)];
+}
+
+// ── Mortgages (optional field keeps existing saved rooms valid) ──
+// Mortgage proceeds are 50% of purchase price; redeem for 110% of the
+// proceeds, rounded up. These actions are only valid on the actor's turn.
+export function getMortgageValue(cell: BoardCell): number {
+  return isOwnable(cell) ? Math.floor(cell.price / 2) : 0;
+}
+
+export function getRedemptionCost(cell: BoardCell): number {
+  return Math.ceil(getMortgageValue(cell) * 11 / 10);
+}
+
+export function canMortgage(state: GameState, cellIndex: number): boolean {
+  if (!state.started || state.phase !== 'end-turn' || !Number.isInteger(cellIndex)) return false;
+  const player = state.players[state.currentPlayerIndex];
+  const cell = state.board[cellIndex];
+  if (!player || player.bankrupt || !cell || !isOwnable(cell) || cell.ownerId !== player.id || cell.mortgaged) return false;
+  // Do not mortgage any part of a color set while even one building exists.
+  if (cell.type === 'property' && state.board.some(
+    c => c.type === 'property' && c.color === cell.color && c.houses > 0
+  )) return false;
+  return true;
+}
+
+export function canRedeem(state: GameState, cellIndex: number): boolean {
+  if (!state.started || state.phase !== 'end-turn' || !Number.isInteger(cellIndex)) return false;
+  const player = state.players[state.currentPlayerIndex];
+  const cell = state.board[cellIndex];
+  return !!player && !player.bankrupt && !!cell && isOwnable(cell) &&
+    cell.ownerId === player.id && !!cell.mortgaged && player.money >= getRedemptionCost(cell);
+}
+
+export function mortgageProperty(state: GameState, cellIndex: number): GameState {
+  if (!canMortgage(state, cellIndex)) return state;
+  const pi = state.currentPlayerIndex;
+  const cell = state.board[cellIndex];
+  const value = getMortgageValue(cell);
+  const players = clonePlayers(state);
+  players[pi] = { ...players[pi], money: players[pi].money + value };
+  const board = [...state.board];
+  if (!isOwnable(cell)) return state;
+  board[cellIndex] = { ...cell, mortgaged: true };
+  return { ...state, players, board, log: [...state.log, `${players[pi].name} mortgaged ${cell.name} for ${value}`] };
+}
+
+export function redeemProperty(state: GameState, cellIndex: number): GameState {
+  if (!canRedeem(state, cellIndex)) return state;
+  const pi = state.currentPlayerIndex;
+  const cell = state.board[cellIndex];
+  const cost = getRedemptionCost(cell);
+  const players = clonePlayers(state);
+  players[pi] = { ...players[pi], money: players[pi].money - cost };
+  const board = [...state.board];
+  if (!isOwnable(cell)) return state;
+  board[cellIndex] = { ...cell, mortgaged: false };
+  return { ...state, players, board, log: [...state.log, `${players[pi].name} redeemed ${cell.name} for ${cost}`] };
 }
 
 // ── Jail Fine ──
@@ -413,7 +472,7 @@ export function handleBankruptcy(state: GameState, pi: number): GameState {
 
   const board = state.board.map(cell => {
     if (isOwnable(cell) && cell.ownerId === ps[pi].id) {
-      const cleared = { ...cell, ownerId: null };
+      const cleared = { ...cell, ownerId: null, mortgaged: false };
       if (cell.type === 'property') return { ...cleared, houses: 0 };
       return cleared;
     }
@@ -456,12 +515,12 @@ export function proposeTrade(state: GameState, trade: TradeOffer): GameState {
   // Verify ownership
   for (const ci of trade.offerProperties) {
     const cell = state.board[ci];
-    if (!isOwnable(cell) || cell.ownerId !== from.id) return state;
+    if (!isOwnable(cell) || cell.ownerId !== from.id || cell.mortgaged) return state;
     if (cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0)) return state;
   }
   for (const ci of trade.requestProperties) {
     const cell = state.board[ci];
-    if (!isOwnable(cell) || cell.ownerId !== to.id) return state;
+    if (!isOwnable(cell) || cell.ownerId !== to.id || cell.mortgaged) return state;
     if (cell.type === 'property' && state.board.some(c => c.type === 'property' && c.color === cell.color && c.houses > 0)) return state;
   }
 
