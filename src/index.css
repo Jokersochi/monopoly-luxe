@@ -152,3 +152,45 @@
 @media (max-width: 1390px) { .game-layout { grid-template-columns: minmax(0, 1fr) 260px; } .player-region { grid-column: 1 / -1; } .player-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 800px) { .game-layout { display: flex; flex-direction: column; } .player-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } .board-table { min-width: 720px; } .board-cell-name { font-size: 9px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+
+/* Taste-inspired refinement: the board remains the canonical 42-space game topology. */
+.board-cell {
+  box-shadow: inset 0 1px 0 hsl(var(--surface-light) / 0.06);
+  transition: filter 180ms ease, border-color 180ms ease;
+}
+.board-cell:hover { filter: brightness(1.18); border-color: hsl(var(--primary) / 0.45); }
+.board-cell:has(.active-token) {
+  outline: 2px solid hsl(var(--primary) / 0.85);
+  outline-offset: -2px;
+  z-index: 1;
+}
+.board-token {
+  box-shadow: 0 1px 4px hsl(var(--background) / 0.7);
+  animation: bank-token-arrive 320ms cubic-bezier(.2,.9,.25,1) both;
+}
+.board-token.active-token {
+  outline: 1px solid hsl(var(--foreground) / 0.9);
+  outline-offset: 1px;
+  box-shadow: 0 0 9px hsl(var(--primary) / 0.6);
+}
+.bank-vault {
+  background:
+    radial-gradient(ellipse at 50% 35%, hsl(var(--primary) / 0.11), transparent 58%),
+    hsl(var(--background) / 0.95);
+  min-height: 0;
+  overflow: hidden;
+}
+.bank-emblem { box-shadow: inset 0 0 22px hsl(var(--primary) / 0.08), 0 0 30px hsl(var(--primary) / 0.1); }
+.bank-die { font-variant-numeric: tabular-nums; }
+@keyframes bank-token-arrive {
+  from { opacity: .6; transform: translateY(-5px) scale(.7); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@media (max-width: 800px) {
+  .board-scroll { scrollbar-width: thin; }
+  .bank-vault { gap: 5px; padding: 6px; }
+  .bank-emblem { width: 44px; height: 44px; }
+  .bank-asset-count { padding: 3px 9px; font-size: 11px; }
+  .bank-die { width: 32px; height: 32px; font-size: 18px; }
+}
