@@ -20,13 +20,13 @@ export default function Board() {
         <div className="flex flex-wrap justify-center gap-0.5">{tokens.map(p => <span key={p.id} className={`board-token size-2.5 rounded-full border border-foreground/50 ${currentPlayer?.id === p.id && state.phase !== "ended" ? "active-token" : ""}`} style={{ background: p.color }} role="img" aria-label={p.name} />)}</div>
       </div>;
     })}
-    <div className="bank-vault flex flex-col items-center justify-center gap-4 border border-primary/20 px-6 py-8 text-center" style={{ gridColumn: '2 / 13', gridRow: '2 / 10' }}>
+    <div className="bank-vault flex flex-col items-center justify-center gap-2 sm:gap-3 border border-primary/20 px-4 py-4 text-center" style={{ gridColumn: '2 / 13', gridRow: '2 / 10' }}>
       <div className="flex items-center gap-2 text-xs uppercase tracking-[0.24em] text-primary/80"><Crown className="size-4" /> Monopoly Luxe</div>
-      <div className="bank-emblem flex size-20 items-center justify-center rounded-full border border-primary/40 bg-background/80">
-        <Landmark className="size-10 text-primary" aria-hidden="true" />
+      <div className="bank-emblem flex size-16 items-center justify-center rounded-full border border-primary/40 bg-background/80">
+        <Landmark className="size-8 text-primary" aria-hidden="true" />
       </div>
       <div>
-        <h1 className="font-display text-4xl gold-text">The Bank</h1>
+        <h1 className="font-display text-3xl gold-text">The Bank</h1>
         <p className="mt-2 text-xs uppercase tracking-[0.22em] text-muted-foreground">Global assets · private table</p>
       </div>
       <div className="bank-asset-count flex items-center gap-3 rounded-lg border border-primary/20 bg-background/50 px-5 py-2 text-sm">
