@@ -5,3 +5,4 @@
 - Retain the 42-cell, 13×10 topology until a versioned board migration exists; existing corners, cards and property groups depend on those indices.
 - Never silently fall back to client-authoritative multiplayer when the hosted service is unavailable; show recovery states and keep any practice mode explicitly separate.
 - Use sequential adaptive polling with one bounded server-side bot step per heartbeat; scheduled autonomous play and transport upgrades require separate operational validation.
+- Pin Edge Function `npm:` import versions to the exact versions declared in the root `package.json`; the build check resolves those specifiers against the project's node_modules, so an unlisted or mismatched version fails the build.
