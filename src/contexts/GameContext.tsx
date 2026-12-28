@@ -20,6 +20,7 @@ function loadSession(): Session | null {
   try { const s = JSON.parse(localStorage.getItem(storageKey) || 'null'); return s && /^[a-f0-9]{64}$/.test(s.token) && /^[A-F0-9]{8}$/.test(s.roomId) ? s : null; } catch { return null; }
 }
 function newToken() { return Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b => b.toString(16).padStart(2, '0')).join(''); }
+const wait = (ms: number) => new Promise(r => setTimeout(r, ms));
 export function GameProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(loadSession);
   const [state, setState] = useState<GameState | null>(null);
@@ -27,7 +28,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
   const [status, setStatus] = useState(session ? 'Reconnecting' : 'Online rooms');
   const [error, setError] = useState('');
   const [practice, setPractice] = useState(false);
-  const version = useRef(0); const lock = useRef(false); const generation = useRef(0);
+  const version = useRef(0); const lock = useRef(false); const generation = useRef(0); const actionPending = useRef(false);
   const currentState = useRef(state); currentState.current = state;
   const playerId = session?.playerId || '';
   const receive = useCallback((data: Snapshot, token: string) => {
@@ -61,7 +62,7 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     finally { lock.current = false; setBusy(false); }
   }, [request, receive]);
   const refresh = useCallback(async () => {
-    if (!session || practice || lock.current) return;
+    if (!session || practice || lock.current || actionPending.current) return;
     lock.current = true; const epoch = generation.current;
     try { const data = await request({ operation: 'snapshot', token: session.token, roomId: session.roomId }); if (epoch === generation.current) receive(data, session.token); }
     catch (e) { if (epoch === generation.current) { setStatus('Reconnecting'); setError(e instanceof Error ? e.message : 'Connection lost'); } }
@@ -75,18 +76,22 @@ export function GameProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false; clearTimeout(timer); window.removeEventListener('online', online); };
   }, [session, practice, refresh]);
   const send = useCallback(async (intent: Intent) => {
-    if (!session || lock.current || busy) return;
+    if (!session || busy) return;
     if (practice) {
       try { const s = currentState.current; if (s) setState(applyIntent(s, session.playerId, intent)); setError(''); }
       catch (e) { setError(e instanceof Error ? e.message : 'Invalid action'); }
       return;
     }
+    // An action outranks a background poll: wait out an in-flight snapshot instead of dropping the click.
+    actionPending.current = true;
+    for (let i = 0; i < 60 && lock.current; i++) await wait(50);
+    if (lock.current) { actionPending.current = false; return; }
     lock.current = true; setBusy(true); const epoch = generation.current;
     try {
       const data = await request({ operation: 'action', token: session.token, roomId: session.roomId, version: version.current, intent });
       if (epoch === generation.current) receive(data, session.token);
     } catch (e) { if (epoch === generation.current) setError(e instanceof Error ? e.message : 'Action failed'); }
-    finally { lock.current = false; setBusy(false); }
+    finally { lock.current = false; setBusy(false); actionPending.current = false; }
     // Never replay an intent automatically after a conflict or uncertain response.
     void refresh();
   }, [session, busy, practice, request, receive, refresh]);
