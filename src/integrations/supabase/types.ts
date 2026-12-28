@@ -14,13 +14,65 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      luxe_rate_limits: {
+        Row: {
+          hits: number
+          key: string
+          window_start: string
+        }
+        ComputedFields: never
+        Insert: {
+          hits?: number
+          key: string
+          window_start?: string
+        }
+        Update: {
+          hits?: number
+          key?: string
+          window_start?: string
+        }
+        Relationships: []
+      }
+      luxe_rooms: {
+        Row: {
+          created_at: string
+          expires_at: string
+          id: string
+          last_action_at: string
+          members: NonNullable<Json>
+          state: NonNullable<Json>
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          expires_at?: string
+          id: string
+          last_action_at?: string
+          members?: NonNullable<Json>
+          state: NonNullable<Json>
+          version?: number
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string
+          id?: string
+          last_action_at?: string
+          members?: NonNullable<Json>
+          state?: NonNullable<Json>
+          version?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      luxe_allow_request: {
+        Args: { p_key: string; p_limit: number }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never
