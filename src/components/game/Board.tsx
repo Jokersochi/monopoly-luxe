@@ -9,9 +9,10 @@ export default function Board() {
       const pos = getGridPosition(i); const tokens = state.players.filter(p => p.position === i && !p.bankrupt);
       const owner = isOwnable(cell) ? state.players.find(p => p.id === cell.ownerId) : undefined;
       const price = isOwnable(cell) ? cell.price : cell.type === 'tax' ? cell.amount : null;
-      return <div key={i} className="board-cell relative flex flex-col items-center justify-center rounded-sm p-0.5 text-center" style={{ gridColumn: pos.col + 1, gridRow: pos.row + 1, background: cell.type === 'property' ? CELL_COLORS[cell.color] : CELL_TYPE_COLORS[cell.type] }} title={`${i + 1}. ${cell.name}${owner ? ` · Owned by ${owner.name}` : ''}`}>
+      return <div key={i} className="board-cell relative flex flex-col items-center justify-center rounded-sm p-0.5 text-center" style={{ gridColumn: pos.col + 1, gridRow: pos.row + 1, background: cell.type === 'property' ? CELL_COLORS[cell.color] : CELL_TYPE_COLORS[cell.type] }} title={`${i + 1}. ${cell.name}${owner ? ` · Owned by ${owner.name}` : ''}${isOwnable(cell) && cell.mortgaged ? ' · Mortgaged' : ''}`}>
         {owner && <div className="absolute top-0 inset-x-0 h-1" style={{ background: owner.color }} />}
         <span className="board-cell-name font-semibold">{cell.name}</span>{price !== null && <span className="board-cell-price text-primary">${price}</span>}
+        {isOwnable(cell) && cell.mortgaged && <span className="text-[9px] font-semibold" aria-label="Mortgaged property">Mortgaged</span>}
         {cell.type === 'property' && cell.houses > 0 && <span className="text-[9px]">{cell.houses === 5 ? 'Hotel' : `${cell.houses} houses`}</span>}
         <div className="flex flex-wrap justify-center gap-0.5">{tokens.map(p => <span key={p.id} className="size-2.5 rounded-full border border-foreground/50" style={{ background: p.color }} role="img" aria-label={p.name} />)}</div>
       </div>;
